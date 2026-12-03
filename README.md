@@ -172,3 +172,18 @@ App Android sincronizando muestras con la API REST Spring Boot (`POST /api/sampl
 Documentación OpenAPI de la API disponible en `http://localhost:8080/swagger-ui.html`.
 
 ![Documentación Swagger](docs/imagenes/documentacion-swagger.png)
+
+
+### Pruebas unitarias Android — Matías
+
+Ejecución local en Android Studio. Las capturas muestran 10 pruebas aprobadas en `SampleValidationTest` y 4 en `SampleFilterTest`.
+
+![SampleValidationTest: 10 pruebas aprobadas](<docs/imagenes/Captura de pantalla 2026-12-03 162318.png>)
+
+![SampleFilterTest: 4 pruebas aprobadas](<docs/imagenes/Captura de pantalla 2026-12-03 162348.png>)
+
+### Seguimiento en Trello
+
+El tablero registra el estado de las tareas del equipo y el seguimiento de las pruebas funcionales.
+
+![Tablero Trello AquaSample](<docs/imagenes/Captura de pantalla 2026-12-03 161041.png>)
