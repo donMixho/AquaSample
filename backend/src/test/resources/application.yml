@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:aquasample-tests;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+aquasample:
+  auth:
+    demo-enabled: true
+    demo-secret: ${AQUASAMPLE_JWT_SECRET:aquasample-demo-secret-key-32bytes-min-2026}
