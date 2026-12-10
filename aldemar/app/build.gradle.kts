@@ -20,8 +20,8 @@ val hasKeystore = storePath != null && rootProject.file(storePath).exists()
 val localProps = Properties()
 val localPropsFile = rootProject.file("local.properties")
 if (localPropsFile.exists()) localPropsFile.inputStream().use { stream -> localProps.load(stream) }
-val supabaseUrl = localProps.getProperty("SUPABASE_URL") ?: "https://rqlpwtgncudzdgjqpjkq.supabase.co"
-val supabaseAnonKey = localProps.getProperty("SUPABASE_ANON_KEY") ?: "sb_publishable_Jbs5aEGqO1GTne2imqwdKA_RZ_pKlgY"
+val supabaseUrl = localProps.getProperty("SUPABASE_URL") ?: "https://rqlpwtgncudzdgjqpjkq.supabase.co/rest/v1/"
+val supabaseAnonKey = localProps.getProperty("SUPABASE_ANON_KEY") ?: "sb_secret_obirSTtXf1OKgUnsW52dNg_Vd4a0dyU"
 
 android {
     namespace = "com.aldemar.aquasample"
