@@ -1,11 +1,13 @@
 package com.aldemar.aquasample.data.repository
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 /** Owns image files; all disk operations run off the main thread. */
@@ -66,5 +68,45 @@ class PhotoStorage(context: Context) {
             runCatching { app.contentResolver.delete(Uri.parse(uri), null, null) }
         }
         Unit
+    }
+
+    /**
+     * Comprime la fotografía local a JPEG (máximo 1280 px y calidad ~80%)
+     * para reducir el consumo de almacenamiento y transferencia en Supabase Storage.
+     */
+    suspend fun compressForUpload(uriString: String): ByteArray = withContext(Dispatchers.IO) {
+        app.contentResolver.openInputStream(Uri.parse(uriString)).use { inputStream ->
+            checkNotNull(inputStream) { "No se pudo abrir la fotografía para compresión." }
+            val originalBitmap = BitmapFactory.decodeStream(inputStream)
+                ?: error("No se pudo decodificar la imagen.")
+
+            val maxDimension = 1280
+            val width = originalBitmap.width
+            val height = originalBitmap.height
+
+            val (newWidth, newHeight) = if (width > maxDimension || height > maxDimension) {
+                if (width > height) {
+                    maxDimension to (height * maxDimension / width)
+                } else {
+                    (width * maxDimension / height) to maxDimension
+                }
+            } else {
+                width to height
+            }
+
+            val scaledBitmap = if (newWidth != width || newHeight != height) {
+                Bitmap.createScaledBitmap(originalBitmap, newWidth, newHeight, true).also {
+                    if (it != originalBitmap) originalBitmap.recycle()
+                }
+            } else {
+                originalBitmap
+            }
+
+            ByteArrayOutputStream().use { outputStream ->
+                scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 80, outputStream)
+                scaledBitmap.recycle()
+                outputStream.toByteArray()
+            }
+        }
     }
 }

@@ -26,7 +26,7 @@ class SyncSamplesWorker(ctx: Context, params: WorkerParameters) : CoroutineWorke
         } catch (e: Exception) { return Result.retry() }
         if (token == null) return Result.retry()
         val api = BackendClient.create(app.settings.backendUrl(), token)
-        val r = SampleSyncer(app.repository, api).sync()
+        val r = SampleSyncer(app.repository, api, app.photoStorage).sync()
         try {
             com.aldemar.aquasample.data.remote.backend.SampleReceiver(api, app.repository::receiveRemote).receive()
         } catch (e: kotlinx.coroutines.CancellationException) { throw e

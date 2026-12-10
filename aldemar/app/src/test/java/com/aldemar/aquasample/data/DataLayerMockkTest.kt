@@ -67,6 +67,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.InputStream
 import java.nio.file.Files
+import java.util.concurrent.Executor
 
 private fun sample(id: Long = 1, code: String = "MUE-$id") = SampleEntity(id = id, code = code, center = "C", train = "T",
     line = "L", sectionLengthCm = 100, timestamp = 1L, operatorName = "Op", manualCount = 3, observations = "ok")
@@ -289,13 +290,12 @@ class DataLayerMockkTest {
         val token = mockk<GetTokenResult>()
         every { token.claims } returns mapOf("role" to "SUPERVISOR")
         every { token.token } returns "jwt"
-        val tokenTask = task(token)
-        every { user.getIdToken(any()) } returns tokenTask
+        every { user.getIdToken(any()) } answers { task(token) }
         var asked: Pair<String, String>? = null
         val repo = FirebaseAuthRepository { uid, t -> asked = uid to t; UserRole.ANALYST }
         assertEquals(UserRole.ANALYST, repo.restore()!!.role)
         assertEquals("uid" to "jwt", asked)
-        assertEquals(UserRole.SUPERVISOR, FirebaseAuthRepository { _, _ -> null }.restore()!!.role)
+        assertEquals(UserRole.SUPERVISOR, FirebaseAuthRepository(null).restore()!!.role)
         val resetTask = task<Void>(null)
         every { auth.sendPasswordResetEmail(any()) } returns resetTask
         repo.resetPassword("a@b.c")
@@ -303,10 +303,11 @@ class DataLayerMockkTest {
     } }
 
     // ---------- FirebaseAuthRepository ----------
+    @Suppress("UNCHECKED_CAST")
     private fun <T> task(result: T?, failure: Exception? = null): Task<T> {
-        val t = mockk<Task<T>>()
-        every { t.addOnCompleteListener(any<OnCompleteListener<T>>()) } answers {
-            firstArg<OnCompleteListener<T>>().onComplete(t); t
+        val t = mockk<Task<T>>(relaxed = true)
+        every { t.addOnCompleteListener(any()) } answers {
+            (it.invocation.args[0] as OnCompleteListener<T>).onComplete(t); t
         }
         every { t.isSuccessful } returns (failure == null)
         every { t.result } returns result
@@ -319,7 +320,7 @@ class DataLayerMockkTest {
         mockkStatic(FirebaseAuth::class)
         every { FirebaseAuth.getInstance() } returns auth
         every { auth.currentUser } returns user
-        val token = mockk<GetTokenResult>(); every { token.claims } returns claims
+        val token = mockk<GetTokenResult>(); every { token.claims } returns claims; every { token.token } returns "jwt"
         if (user != null) { val t = task(token); every { user.getIdToken(any()) } returns t }
         return auth
     }
@@ -385,6 +386,7 @@ class DataLayerMockkTest {
         coEvery { repo.markSyncStatus(any(), any()) } returns Unit
         coEvery { repo.finishUpload(any(), any()) } returns Unit
         every { app.settings } returns settings; every { app.repository } returns repo
+        every { app.photoStorage } returns mockk(relaxed = true)
         every { app.applicationContext } returns app
         mockkObject(BackendClient); every { BackendClient.create(any(), any()) } returns api
         val user = fbUser("Operador", "op@example.test")

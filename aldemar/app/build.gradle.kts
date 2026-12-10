@@ -17,6 +17,12 @@ if (keystoreFile.exists()) keystoreFile.inputStream().use { stream -> keystorePr
 val storePath: String? = keystoreProps.getProperty("storeFile")
 val hasKeystore = storePath != null && rootProject.file(storePath).exists()
 
+val localProps = Properties()
+val localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.exists()) localPropsFile.inputStream().use { stream -> localProps.load(stream) }
+val supabaseUrl = localProps.getProperty("SUPABASE_URL") ?: "https://rqlpwtgncudzdgjqpjkq.supabase.co"
+val supabaseAnonKey = localProps.getProperty("SUPABASE_ANON_KEY") ?: "sb_publishable_Jbs5aEGqO1GTne2imqwdKA_RZ_pKlgY"
+
 android {
     namespace = "com.aldemar.aquasample"
     compileSdk = 35
@@ -27,6 +33,9 @@ android {
         targetSdk = 35
         versionCode = 3
         versionName = "1.2"
+
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -113,6 +122,8 @@ dependencies {
 
     // Supabase
     implementation(libs.supabase.postgrest)
+    implementation(libs.supabase.storage)
+    implementation(libs.supabase.auth)
     implementation(libs.ktor.client.cio)
     implementation(libs.kotlinx.serialization.json)
 
